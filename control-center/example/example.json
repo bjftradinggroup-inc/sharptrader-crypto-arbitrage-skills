@@ -1,0 +1,808 @@
+{
+ "meta": {
+  "generatedUtc": "2026-12-03T09:00:00Z",
+  "sharptraderVersion": "4.6 (example)",
+  "timeZone": "UTC",
+  "sources": [
+   "get_overview",
+   "list_sessions",
+   "list_strategies",
+   "get_strategy_settings",
+   "get_strategy_instruments",
+   "get_order_history 2026-11-26..2026-12-03",
+   "public: exchange depth and contract data"
+  ],
+  "note": "EXAMPLE DATA. An illustrative account made up to show the layout. These are not real results."
+ },
+ "overview": {
+  "status": "READY WITH WARNINGS",
+  "statusReason": "No failed check. 3 warnings: one mapping in different volume units, quotes for one fast feed polled over REST, fee tier not confirmed.",
+  "netPnlToday": 41.8,
+  "currency": "USDT"
+ },
+ "sessions": [
+  {
+   "session": "BIN-FUT-FAST",
+   "exchange": "Binance",
+   "exchangeConfirmed": true,
+   "market": "perpetual",
+   "quoteConnection": "CRYPTO_WS",
+   "tradeConnection": "-",
+   "quoteStatus": "CONNECTED",
+   "tradeStatus": "CONNECTED",
+   "ping": "4 ms",
+   "lastTick": "2026-12-03T08:59:59Z",
+   "execMsP50": null,
+   "execMsP95": null,
+   "reconnectsPerDay": 0,
+   "rejections": 0,
+   "rateLimit": null,
+   "recommendation": "Quotes only (fast feed). No change."
+  },
+  {
+   "session": "BYBIT-PERP",
+   "exchange": "Bybit",
+   "exchangeConfirmed": true,
+   "market": "perpetual",
+   "quoteConnection": "CRYPTO_WS",
+   "tradeConnection": "CRYPTO_WS",
+   "quoteStatus": "CONNECTED",
+   "tradeStatus": "CONNECTED",
+   "ping": "11 ms",
+   "lastTick": "2026-12-03T08:59:59Z",
+   "execMsP50": 38,
+   "execMsP95": 96,
+   "reconnectsPerDay": 1,
+   "rejections": 2,
+   "rateLimit": null,
+   "recommendation": "No change."
+  },
+  {
+   "session": "OKX-SWAP",
+   "exchange": "OKX",
+   "exchangeConfirmed": true,
+   "market": "perpetual",
+   "quoteConnection": "CRYPTO_WS",
+   "tradeConnection": "CRYPTO_WS",
+   "quoteStatus": "CONNECTED",
+   "tradeStatus": "CONNECTED",
+   "ping": "17 ms",
+   "lastTick": "2026-12-03T08:59:58Z",
+   "execMsP50": 52,
+   "execMsP95": 141,
+   "reconnectsPerDay": 0,
+   "rejections": 1,
+   "rateLimit": null,
+   "recommendation": "Volume is sent as contracts on this connector: check Lots in every pair that uses it."
+  },
+  {
+   "session": "BITGET-PERP",
+   "exchange": "Bitget",
+   "exchangeConfirmed": true,
+   "market": "perpetual",
+   "quoteConnection": "CRYPTO_REST",
+   "tradeConnection": "CRYPTO_REST",
+   "quoteStatus": "CONNECTED",
+   "tradeStatus": "CONNECTED",
+   "ping": "24 ms",
+   "lastTick": "2026-12-03T08:59:57Z",
+   "execMsP50": 118,
+   "execMsP95": 342,
+   "reconnectsPerDay": 4,
+   "rejections": 9,
+   "rateLimit": null,
+   "recommendation": "Quotes are polled over REST. WebSocket is supported for this exchange: switching should cut quote age. Needs your approval in SharpTrader."
+  }
+ ],
+ "strategies": [
+  {
+   "label": "Latency BTC/ETH Bybit",
+   "type": "OneLeg",
+   "status": "Running",
+   "tradingEnabled": true,
+   "openOrders": 1,
+   "pnl": 126.4,
+   "errors": 0
+  },
+  {
+   "label": "Hedge Bybit-OKX",
+   "type": "Hedge",
+   "status": "Running",
+   "tradingEnabled": true,
+   "openOrders": 2,
+   "pnl": 88.1,
+   "errors": 1
+  },
+  {
+   "label": "Latency SOL Bitget",
+   "type": "OneLeg",
+   "status": "Stopped",
+   "tradingEnabled": false,
+   "openOrders": 0,
+   "pnl": -31.7,
+   "errors": 6
+  }
+ ],
+ "mappings": [
+  {
+   "strategy": "Latency BTC/ETH Bybit",
+   "row": "0",
+   "symbolA": "BTCUSDT perp (Binance)",
+   "symbolB": "BTCUSDT perp (Bybit)",
+   "exists": true,
+   "units": "coins / coins",
+   "ratio": "n/a",
+   "verdict": "VALID",
+   "mismatch": "none",
+   "correction": "none"
+  },
+  {
+   "strategy": "Latency BTC/ETH Bybit",
+   "row": "1",
+   "symbolA": "ETHUSDT perp (Binance)",
+   "symbolB": "ETHUSDT perp (Bybit)",
+   "exists": true,
+   "units": "coins / coins",
+   "ratio": "n/a",
+   "verdict": "VALID",
+   "mismatch": "none",
+   "correction": "none"
+  },
+  {
+   "strategy": "Hedge Bybit-OKX",
+   "row": "BTC",
+   "symbolA": "BTCUSDT perp (Bybit)",
+   "symbolB": "BTC-USDT-SWAP (OKX)",
+   "exists": true,
+   "units": "coins / contracts (0.01 BTC)",
+   "ratio": "1.00",
+   "verdict": "VALID",
+   "mismatch": "none",
+   "correction": "none"
+  },
+  {
+   "strategy": "Hedge Bybit-OKX",
+   "row": "ETH",
+   "symbolA": "ETHUSDT perp (Bybit)",
+   "symbolB": "ETH-USDT-SWAP (OKX)",
+   "exists": true,
+   "units": "coins / contracts (0.1 ETH)",
+   "ratio": "0.10",
+   "verdict": "WARNING",
+   "mismatch": "Lots1 = 1 ETH, Lots2 = 1 contract = 0.1 ETH. Leg 2 covers 10% of leg 1.",
+   "correction": "Set Lots2 to 10 for the same exposure."
+  },
+  {
+   "strategy": "Latency SOL Bitget",
+   "row": "0",
+   "symbolA": "SOLUSDT perp (Binance)",
+   "symbolB": "SOLUSD (Bitget)",
+   "exists": null,
+   "units": null,
+   "ratio": "n/a",
+   "verdict": "UNKNOWN",
+   "mismatch": "USDT against USD without a conversion; contract type on the slow side not confirmed.",
+   "correction": "Confirm the contract; use SOLUSDT on both sides or add the conversion."
+  }
+ ],
+ "scanner": [
+  {
+   "rank": 1,
+   "exchange": "Bybit",
+   "symbol": "BTCUSDT",
+   "type": "perpetual",
+   "dataTime": "2026-12-03T08:55:00Z",
+   "spreadBpsP50": 0.1,
+   "spreadBpsP90": 0.3,
+   "depth10Usd": 6200000,
+   "depth50Usd": 31000000,
+   "impactBps": 0.2,
+   "maxSize": 1.5,
+   "atrPctM1": 0.06,
+   "volume24hUsd": 9800000000,
+   "score": 92,
+   "why": "Deep book, stable spread"
+  },
+  {
+   "rank": 2,
+   "exchange": "Bybit",
+   "symbol": "ETHUSDT",
+   "type": "perpetual",
+   "dataTime": "2026-12-03T08:55:00Z",
+   "spreadBpsP50": 0.3,
+   "spreadBpsP90": 0.6,
+   "depth10Usd": 3900000,
+   "depth50Usd": 18000000,
+   "impactBps": 0.4,
+   "maxSize": 30,
+   "atrPctM1": 0.08,
+   "volume24hUsd": 5100000000,
+   "score": 88,
+   "why": "Deep book, more movement than BTC"
+  },
+  {
+   "rank": 3,
+   "exchange": "OKX",
+   "symbol": "SOL-USDT-SWAP",
+   "type": "perpetual",
+   "dataTime": "2026-12-03T08:55:00Z",
+   "spreadBpsP50": 0.8,
+   "spreadBpsP90": 1.9,
+   "depth10Usd": 820000,
+   "depth50Usd": 4100000,
+   "impactBps": 1.1,
+   "maxSize": 400,
+   "atrPctM1": 0.12,
+   "volume24hUsd": 1300000000,
+   "score": 74,
+   "why": "Good movement, spread widens at p90"
+  },
+  {
+   "rank": 4,
+   "exchange": "Bitget",
+   "symbol": "DOGEUSDT",
+   "type": "perpetual",
+   "dataTime": "2026-12-03T08:55:00Z",
+   "spreadBpsP50": 1.4,
+   "spreadBpsP90": 4.8,
+   "depth10Usd": 190000,
+   "depth50Usd": 950000,
+   "impactBps": 3.6,
+   "maxSize": 60000,
+   "atrPctM1": 0.15,
+   "volume24hUsd": 410000000,
+   "score": 51,
+   "why": "Thin at 10 bps, unstable spread"
+  },
+  {
+   "rank": 5,
+   "exchange": "Bitget",
+   "symbol": "XRPUSDT",
+   "type": "perpetual",
+   "dataTime": null,
+   "spreadBpsP50": null,
+   "spreadBpsP90": null,
+   "depth10Usd": null,
+   "depth50Usd": null,
+   "impactBps": null,
+   "maxSize": null,
+   "atrPctM1": null,
+   "volume24hUsd": null,
+   "score": null,
+   "why": "Depth not obtained: not ranked"
+  }
+ ],
+ "latency": {
+  "strategies": [
+   {
+    "label": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "signals": 412,
+    "trades": 173,
+    "captureRatio": 0.46,
+    "edgeBps": 3.1,
+    "costBps": 2.2,
+    "netPerTrade": 0.73,
+    "execMsP95": 96,
+    "finding": "Less than half of each gap is captured; execution delay takes most of the rest."
+   },
+   {
+    "label": "Latency SOL Bitget",
+    "session": "BITGET-PERP",
+    "signals": 268,
+    "trades": 97,
+    "captureRatio": 0.21,
+    "edgeBps": 2.4,
+    "costBps": 3.5,
+    "netPerTrade": -0.33,
+    "execMsP95": 342,
+    "finding": "Costs exceed the edge: slow REST execution and a wide spread. Stopped by the user."
+   }
+  ],
+  "settings": [
+   {
+    "strategy": "Latency BTC/ETH Bybit",
+    "instrument": "BTCUSDT",
+    "name": "DiffToOpen",
+    "value": 6,
+    "note": "Round-trip cost measured at 4.4 points"
+   },
+   {
+    "strategy": "Latency BTC/ETH Bybit",
+    "instrument": "BTCUSDT",
+    "name": "MinOrdLifetime",
+    "value": 0,
+    "note": "0 = closes are never blocked"
+   },
+   {
+    "strategy": "Latency BTC/ETH Bybit",
+    "instrument": "BTCUSDT",
+    "name": "MaxOrdersTotal",
+    "value": 5,
+    "note": "NO EFFECT in this build"
+   },
+   {
+    "strategy": "Latency SOL Bitget",
+    "instrument": "SOLUSD",
+    "name": "randomClose",
+    "value": true,
+    "note": "Turns off hidden stop-loss and trailing management"
+   }
+  ]
+ },
+ "hedge": {
+  "pairs": [
+   {
+    "strategy": "Hedge Bybit-OKX",
+    "pair": "BTC",
+    "session1": "BYBIT-PERP",
+    "session2": "OKX-SWAP",
+    "ratioVerdict": "VALID",
+    "deals": 64,
+    "unhedgedMsP50": 61,
+    "unhedgedMsP95": 188,
+    "hanged": 0,
+    "net": 71.9,
+    "residualCoins": 0,
+    "residualStatus": "Good"
+   },
+   {
+    "strategy": "Hedge Bybit-OKX",
+    "pair": "ETH",
+    "session1": "BYBIT-PERP",
+    "session2": "OKX-SWAP",
+    "ratioVerdict": "WARNING",
+    "deals": 22,
+    "unhedgedMsP50": 74,
+    "unhedgedMsP95": 912,
+    "hanged": 1,
+    "net": 16.2,
+    "residualCoins": 0.9,
+    "residualStatus": "Critical"
+   }
+  ]
+ },
+ "execution": [
+  {
+   "session": "BYBIT-PERP",
+   "strategy": "Latency BTC/ETH Bybit",
+   "symbol": "BTCUSDT",
+   "orderType": "MARKET",
+   "n": 214,
+   "execMsP50": 36,
+   "execMsP95": 91,
+   "execMsP99": 160,
+   "execMsMax": 402,
+   "adverseSlipMean": 0.4,
+   "adverseSlipWorst": 3.1,
+   "fillRatio": 1.0,
+   "partialRatio": 0.0,
+   "rejectRatio": 0.01,
+   "netCostBps": 1.9
+  },
+  {
+   "session": "BYBIT-PERP",
+   "strategy": "Hedge Bybit-OKX",
+   "symbol": "ETHUSDT",
+   "orderType": "MARKET",
+   "n": 44,
+   "execMsP50": 41,
+   "execMsP95": 104,
+   "execMsP99": 188,
+   "execMsMax": 377,
+   "adverseSlipMean": 0.6,
+   "adverseSlipWorst": 4.0,
+   "fillRatio": 1.0,
+   "partialRatio": 0.0,
+   "rejectRatio": 0.0,
+   "netCostBps": 2.3
+  },
+  {
+   "session": "OKX-SWAP",
+   "strategy": "Hedge Bybit-OKX",
+   "symbol": "BTC-USDT-SWAP",
+   "orderType": "MARKET",
+   "n": 128,
+   "execMsP50": 52,
+   "execMsP95": 141,
+   "execMsP99": 260,
+   "execMsMax": 731,
+   "adverseSlipMean": 0.7,
+   "adverseSlipWorst": 5.2,
+   "fillRatio": 0.99,
+   "partialRatio": 0.02,
+   "rejectRatio": 0.01,
+   "netCostBps": 2.6
+  },
+  {
+   "session": "BITGET-PERP",
+   "strategy": "Latency SOL Bitget",
+   "symbol": "SOLUSD",
+   "orderType": "MARKET",
+   "n": 194,
+   "execMsP50": 118,
+   "execMsP95": 342,
+   "execMsP99": 690,
+   "execMsMax": 1840,
+   "adverseSlipMean": 1.8,
+   "adverseSlipWorst": 11.4,
+   "fillRatio": 0.95,
+   "partialRatio": 0.06,
+   "rejectRatio": 0.05,
+   "netCostBps": 4.9
+  }
+ ],
+ "optimizer": {
+  "proposals": [
+   {
+    "id": "R1",
+    "strategy": "Hedge Bybit-OKX",
+    "parameter": "Lots2 (pair ETH)",
+    "current": 1,
+    "proposed": 10,
+    "reason": "OKX swaps take contracts of 0.1 ETH; leg 2 covers 10% of leg 1",
+    "expectedImpact": "Hedge ratio 0.10 -> 1.00",
+    "risk": "Larger order on leg 2; check margin first",
+    "confidence": "high",
+    "status": "proposed",
+    "approvalRequired": true
+   },
+   {
+    "id": "R2",
+    "strategy": "Latency BTC/ETH Bybit",
+    "parameter": "DiffToOpen (BTCUSDT)",
+    "current": 6,
+    "proposed": 7,
+    "reason": "Trades opened at 6 points net 0.1 after costs",
+    "expectedImpact": "Fewer trades, higher net per trade",
+    "risk": "Lower trade count",
+    "confidence": "medium",
+    "status": "proposed",
+    "approvalRequired": true
+   },
+   {
+    "id": "R0",
+    "strategy": "Latency BTC/ETH Bybit",
+    "parameter": "MaxSpreadSlow (ETHUSDT)",
+    "current": 0,
+    "proposed": 4,
+    "reason": "No spread limit was set",
+    "expectedImpact": "No entries on a wide spread",
+    "risk": "None measured",
+    "confidence": "high",
+    "status": "kept",
+    "approvalRequired": false
+   }
+  ],
+  "experiments": [
+   {
+    "id": "R0",
+    "strategy": "Latency BTC/ETH Bybit",
+    "change": "MaxSpreadSlow 0 -> 4",
+    "before": "worst adverse slippage 7.9",
+    "after": "worst adverse slippage 3.1",
+    "sample": "118 trades before, 173 after",
+    "verdict": "keep"
+   }
+  ]
+ },
+ "risk": {
+  "exposures": [
+   {
+    "session": "BYBIT-PERP",
+    "coin": "BTC",
+    "netCoins": 0.05,
+    "netUsd": 4600,
+    "grossUsd": 4600
+   },
+   {
+    "session": "OKX-SWAP",
+    "coin": "BTC",
+    "netCoins": -0.05,
+    "netUsd": -4600,
+    "grossUsd": 4600
+   },
+   {
+    "session": "BYBIT-PERP",
+    "coin": "ETH",
+    "netCoins": 1.0,
+    "netUsd": 3400,
+    "grossUsd": 3400
+   },
+   {
+    "session": "OKX-SWAP",
+    "coin": "ETH",
+    "netCoins": -0.1,
+    "netUsd": -340,
+    "grossUsd": 340
+   }
+  ],
+  "drawdown": {
+   "current": 22.5,
+   "max": 96.0,
+   "currency": "USDT"
+  },
+  "margin": null,
+  "flags": [
+   {
+    "level": "CRITICAL",
+    "flag": "Unmatched hedge leg",
+    "where": "Hedge Bybit-OKX / ETH",
+    "evidence": "Long 1.0 ETH on Bybit against short 0.1 ETH on OKX",
+    "exposureUsd": 3060,
+    "action": "Close or complete the leg by hand, then fix Lots2 (R1)",
+    "who": "user"
+   },
+   {
+    "level": "WARNING",
+    "flag": "Quotes polled over REST",
+    "where": "BITGET-PERP",
+    "evidence": "Quote age p95 1.2 s; 4 reconnects a day",
+    "exposureUsd": null,
+    "action": "Switch the session to WebSocket in SharpTrader",
+    "who": "user"
+   },
+   {
+    "level": "WARNING",
+    "flag": "Fee tier not confirmed",
+    "where": "all sessions",
+    "evidence": "Net results use an estimated taker fee",
+    "exposureUsd": null,
+    "action": "Give the agent your fee tier per exchange",
+    "who": "user"
+   },
+   {
+    "level": "INFO",
+    "flag": "Margin and liquidation price not available",
+    "where": "all sessions",
+    "evidence": "Not exposed over MCP",
+    "exposureUsd": null,
+    "action": "Check them on the exchange",
+    "who": "user"
+   }
+  ]
+ },
+ "performance": {
+  "currency": "USDT",
+  "daily": [
+   {
+    "date": "2026-11-27",
+    "strategy": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "trades": 22,
+    "net": 15.2,
+    "estFees": 4.8,
+    "estFunding": 0.0,
+    "netAfterEstimates": 10.4
+   },
+   {
+    "date": "2026-11-28",
+    "strategy": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "trades": 19,
+    "net": -6.1,
+    "estFees": 4.1,
+    "estFunding": 0.0,
+    "netAfterEstimates": -10.2
+   },
+   {
+    "date": "2026-11-29",
+    "strategy": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "trades": 27,
+    "net": 24.9,
+    "estFees": 5.9,
+    "estFunding": 0.0,
+    "netAfterEstimates": 19.0
+   },
+   {
+    "date": "2026-11-30",
+    "strategy": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "trades": 24,
+    "net": 18.3,
+    "estFees": 5.2,
+    "estFunding": 0.0,
+    "netAfterEstimates": 13.1
+   },
+   {
+    "date": "2026-12-01",
+    "strategy": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "trades": 31,
+    "net": 29.6,
+    "estFees": 6.7,
+    "estFunding": 0.0,
+    "netAfterEstimates": 22.9
+   },
+   {
+    "date": "2026-12-02",
+    "strategy": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "trades": 26,
+    "net": 21.4,
+    "estFees": 5.6,
+    "estFunding": 0.0,
+    "netAfterEstimates": 15.8
+   },
+   {
+    "date": "2026-11-27",
+    "strategy": "Hedge Bybit-OKX",
+    "session": "BYBIT-PERP",
+    "trades": 12,
+    "net": 13.5,
+    "estFees": 7.4,
+    "estFunding": 1.1,
+    "netAfterEstimates": 5.0
+   },
+   {
+    "date": "2026-11-28",
+    "strategy": "Hedge Bybit-OKX",
+    "session": "BYBIT-PERP",
+    "trades": 9,
+    "net": 9.8,
+    "estFees": 5.6,
+    "estFunding": 0.9,
+    "netAfterEstimates": 3.3
+   },
+   {
+    "date": "2026-11-29",
+    "strategy": "Hedge Bybit-OKX",
+    "session": "BYBIT-PERP",
+    "trades": 15,
+    "net": 19.7,
+    "estFees": 9.3,
+    "estFunding": 1.4,
+    "netAfterEstimates": 9.0
+   },
+   {
+    "date": "2026-11-30",
+    "strategy": "Hedge Bybit-OKX",
+    "session": "BYBIT-PERP",
+    "trades": 14,
+    "net": 17.2,
+    "estFees": 8.7,
+    "estFunding": 1.2,
+    "netAfterEstimates": 7.3
+   },
+   {
+    "date": "2026-12-01",
+    "strategy": "Hedge Bybit-OKX",
+    "session": "BYBIT-PERP",
+    "trades": 18,
+    "net": 11.4,
+    "estFees": 11.1,
+    "estFunding": 1.6,
+    "netAfterEstimates": -1.3
+   },
+   {
+    "date": "2026-12-02",
+    "strategy": "Hedge Bybit-OKX",
+    "session": "BYBIT-PERP",
+    "trades": 18,
+    "net": 16.5,
+    "estFees": 11.2,
+    "estFunding": 1.5,
+    "netAfterEstimates": 3.8
+   },
+   {
+    "date": "2026-11-30",
+    "strategy": "Latency SOL Bitget",
+    "session": "BITGET-PERP",
+    "trades": 41,
+    "net": -12.9,
+    "estFees": 9.8,
+    "estFunding": 0.0,
+    "netAfterEstimates": -22.7
+   },
+   {
+    "date": "2026-12-01",
+    "strategy": "Latency SOL Bitget",
+    "session": "BITGET-PERP",
+    "trades": 56,
+    "net": -18.8,
+    "estFees": 13.4,
+    "estFunding": 0.0,
+    "netAfterEstimates": -32.2
+   }
+  ],
+  "weekly": [
+   {
+    "period": "2026-W48",
+    "strategy": "Latency BTC/ETH Bybit",
+    "trades": 149,
+    "net": 103.3,
+    "profitFactor": 1.6,
+    "maxDrawdown": 31.0,
+    "vsPrevious": "first week measured"
+   },
+   {
+    "period": "2026-W48",
+    "strategy": "Hedge Bybit-OKX",
+    "trades": 86,
+    "net": 88.1,
+    "profitFactor": 1.9,
+    "maxDrawdown": 18.4,
+    "vsPrevious": "first week measured"
+   },
+   {
+    "period": "2026-W48",
+    "strategy": "Latency SOL Bitget",
+    "trades": 97,
+    "net": -31.7,
+    "profitFactor": 0.7,
+    "maxDrawdown": 44.2,
+    "vsPrevious": "first week measured"
+   }
+  ],
+  "monthly": []
+ },
+ "alerts": [
+  {
+   "time": "2026-12-03T08:41:00Z",
+   "level": "CRITICAL",
+   "message": "Unmatched hedge leg: 0.9 ETH not covered",
+   "where": "Hedge Bybit-OKX / ETH",
+   "evidence": "Lots1 1 ETH, Lots2 1 contract (0.1 ETH)",
+   "status": "open"
+  },
+  {
+   "time": "2026-12-03T07:12:00Z",
+   "level": "WARNING",
+   "message": "4 reconnects in 24 hours",
+   "where": "BITGET-PERP",
+   "evidence": "get_session_log",
+   "status": "open"
+  },
+  {
+   "time": "2026-12-02T22:05:00Z",
+   "level": "WARNING",
+   "message": "Execution p95 up 61% against the baseline",
+   "where": "BITGET-PERP",
+   "evidence": "342 ms against 212 ms",
+   "status": "open"
+  },
+  {
+   "time": "2026-12-02T14:30:00Z",
+   "level": "INFO",
+   "message": "Strategy stopped by the user",
+   "where": "Latency SOL Bitget",
+   "evidence": "get_strategy_log",
+   "status": "resolved"
+  }
+ ],
+ "monitoring": [
+  {
+   "task": "Daily review",
+   "frequency": "daily 00:10 UTC",
+   "runner": "cloud schedule",
+   "lastRun": "2026-12-03T00:10:00Z",
+   "nextRun": "2026-12-04T00:10:00Z",
+   "status": "OK"
+  },
+  {
+   "task": "Weekly optimisation",
+   "frequency": "Monday 06:00 UTC",
+   "runner": "cloud schedule",
+   "lastRun": "2026-11-30T06:00:00Z",
+   "nextRun": "2026-12-07T06:00:00Z",
+   "status": "OK"
+  },
+  {
+   "task": "Connectivity and risk check",
+   "frequency": "hourly",
+   "runner": "cloud schedule",
+   "lastRun": "2026-12-03T08:00:00Z",
+   "nextRun": "2026-12-03T09:00:00Z",
+   "status": "WARNING"
+  },
+  {
+   "task": "1-minute hedge check",
+   "frequency": "every minute",
+   "runner": "not set up",
+   "lastRun": null,
+   "nextRun": null,
+   "status": "UNKNOWN"
+  }
+ ]
+}

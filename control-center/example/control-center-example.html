@@ -1,0 +1,1226 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto Arbitrage Control Center</title>
+<!--
+  SharpTrader - Crypto Arbitrage AI Control Center. A reporting page, not a monitoring service: it shows ONE snapshot
+  that an agent collected through SharpTrader's MCP tools (schema: references/dashboard-data.md). To fill it, replace
+  the JSON inside <script id="snapshot"> - nothing else. Missing values show UNKNOWN or N/A; nothing is invented.
+-->
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --surface-2: #f0efec; --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #6f6e69;
+  --grid: #e1e0d9; --axis: #c3c2b7; --ring: rgba(11,11,11,0.10);
+  --s1: #2a78d6; --s2: #eb6834; --pos: #2a78d6; --neg: #e34948;
+  --good: #0ca30c; --warn: #fab219; --serious: #ec835a; --crit: #d03b3b; --good-text: #006300;
+  --accent: #2a78d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --surface-2: #232321; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #9a998f;
+    --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
+    --s1: #3987e5; --s2: #d95926; --pos: #3987e5; --neg: #e66767; --good-text: #0ca30c; --accent: #3987e5;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface: #1a1a19; --surface-2: #232321; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #9a998f;
+  --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
+  --s1: #3987e5; --s2: #d95926; --pos: #3987e5; --neg: #e66767; --good-text: #0ca30c; --accent: #3987e5;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 16px; }
+header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; }
+h1 { font-size: 20px; margin: 0; font-weight: 650; }
+h2 { font-size: 16px; margin: 20px 0 8px; font-weight: 600; }
+.meta { color: var(--ink-2); font-size: 12px; }
+.meta b { color: var(--ink); font-weight: 600; }
+button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--ring); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--axis); margin: 12px 0 0; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--ink-2); white-space: nowrap; padding: 8px 10px; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 12px 0; align-items: center; }
+.filters label { display: flex; gap: 6px; align-items: center; color: var(--ink-2); font-size: 12px; }
+select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--ring); border-radius: 6px; padding: 3px 6px; max-width: 220px; }
+.panel { display: none; }
+.panel.on { display: block; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 10px 12px; }
+.card .k { color: var(--ink-2); font-size: 12px; }
+.card .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.card .s { color: var(--ink-3); font-size: 12px; }
+.tw { overflow-x: auto; background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; white-space: nowrap; position: sticky; top: 0; background: var(--surface); }
+td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+.unk { color: var(--ink-3); font-style: italic; }
+.empty { color: var(--ink-2); padding: 14px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chip i { font-style: normal; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 11px; color: #0b0b0b; }
+.chip.good i { background: var(--good); } .chip.warn i { background: var(--warn); } .chip.serious i { background: var(--serious); }
+.chip.crit i { background: var(--crit); color: #fff; } .chip.unk i { background: var(--axis); color: var(--ink); }
+.approve { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--serious); color: var(--ink); white-space: nowrap; }
+.note { color: var(--ink-2); font-size: 12px; margin: 6px 0 0; }
+.banner { background: var(--surface-2); border: 1px solid var(--ring); border-radius: 8px; padding: 8px 12px; margin-top: 12px; font-size: 13px; }
+.chart { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 8px 8px 4px; position: relative; }
+.chart svg { display: block; width: 100%; max-width: 760px; height: auto; }
+.tw + .tw, .tw + .grid2, .grid2 + .tw, .grid2 + .grid2, .cards + .grid2 { margin-top: 12px; }
+.chart .ttl { font-size: 13px; font-weight: 600; margin: 2px 4px 4px; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); margin: 0 4px 4px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-2); color: var(--ink); border: 1px solid var(--ring); border-radius: 6px; padding: 4px 8px; font-size: 12px; white-space: nowrap; display: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); z-index: 2; }
+svg text { fill: var(--ink-2); font-size: 11px; }
+.gl { stroke: var(--grid); stroke-width: 1; }
+.bl { stroke: var(--axis); stroke-width: 1; }
+th.n { text-align: right; }
+@media (max-width: 600px) {
+  .card .v { font-size: 18px; } th, td { padding: 5px 8px; } .tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } svg text { font-size: 17px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SharpTrader — Crypto Arbitrage AI Control Center</h1>
+    <div><button id="theme" type="button" aria-label="Switch light or dark theme">Light / dark</button></div>
+  </header>
+  <div class="meta" id="meta"></div>
+  <div class="banner" id="banner"></div>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <div class="filters" id="filters"></div>
+  <main id="panels"></main>
+</div>
+
+<script type="application/json" id="snapshot">
+{
+ "meta": {
+  "generatedUtc": "2026-12-03T09:00:00Z",
+  "sharptraderVersion": "4.6 (example)",
+  "timeZone": "UTC",
+  "sources": [
+   "get_overview",
+   "list_sessions",
+   "list_strategies",
+   "get_strategy_settings",
+   "get_strategy_instruments",
+   "get_order_history 2026-11-26..2026-12-03",
+   "public: exchange depth and contract data"
+  ],
+  "note": "EXAMPLE DATA. An illustrative account made up to show the layout. These are not real results."
+ },
+ "overview": {
+  "status": "READY WITH WARNINGS",
+  "statusReason": "No failed check. 3 warnings: one mapping in different volume units, quotes for one fast feed polled over REST, fee tier not confirmed.",
+  "netPnlToday": 41.8,
+  "currency": "USDT"
+ },
+ "sessions": [
+  {
+   "session": "BIN-FUT-FAST",
+   "exchange": "Binance",
+   "exchangeConfirmed": true,
+   "market": "perpetual",
+   "quoteConnection": "CRYPTO_WS",
+   "tradeConnection": "-",
+   "quoteStatus": "CONNECTED",
+   "tradeStatus": "CONNECTED",
+   "ping": "4 ms",
+   "lastTick": "2026-12-03T08:59:59Z",
+   "execMsP50": null,
+   "execMsP95": null,
+   "reconnectsPerDay": 0,
+   "rejections": 0,
+   "rateLimit": null,
+   "recommendation": "Quotes only (fast feed). No change."
+  },
+  {
+   "session": "BYBIT-PERP",
+   "exchange": "Bybit",
+   "exchangeConfirmed": true,
+   "market": "perpetual",
+   "quoteConnection": "CRYPTO_WS",
+   "tradeConnection": "CRYPTO_WS",
+   "quoteStatus": "CONNECTED",
+   "tradeStatus": "CONNECTED",
+   "ping": "11 ms",
+   "lastTick": "2026-12-03T08:59:59Z",
+   "execMsP50": 38,
+   "execMsP95": 96,
+   "reconnectsPerDay": 1,
+   "rejections": 2,
+   "rateLimit": null,
+   "recommendation": "No change."
+  },
+  {
+   "session": "OKX-SWAP",
+   "exchange": "OKX",
+   "exchangeConfirmed": true,
+   "market": "perpetual",
+   "quoteConnection": "CRYPTO_WS",
+   "tradeConnection": "CRYPTO_WS",
+   "quoteStatus": "CONNECTED",
+   "tradeStatus": "CONNECTED",
+   "ping": "17 ms",
+   "lastTick": "2026-12-03T08:59:58Z",
+   "execMsP50": 52,
+   "execMsP95": 141,
+   "reconnectsPerDay": 0,
+   "rejections": 1,
+   "rateLimit": null,
+   "recommendation": "Volume is sent as contracts on this connector: check Lots in every pair that uses it."
+  },
+  {
+   "session": "BITGET-PERP",
+   "exchange": "Bitget",
+   "exchangeConfirmed": true,
+   "market": "perpetual",
+   "quoteConnection": "CRYPTO_REST",
+   "tradeConnection": "CRYPTO_REST",
+   "quoteStatus": "CONNECTED",
+   "tradeStatus": "CONNECTED",
+   "ping": "24 ms",
+   "lastTick": "2026-12-03T08:59:57Z",
+   "execMsP50": 118,
+   "execMsP95": 342,
+   "reconnectsPerDay": 4,
+   "rejections": 9,
+   "rateLimit": null,
+   "recommendation": "Quotes are polled over REST. WebSocket is supported for this exchange: switching should cut quote age. Needs your approval in SharpTrader."
+  }
+ ],
+ "strategies": [
+  {
+   "label": "Latency BTC/ETH Bybit",
+   "type": "OneLeg",
+   "status": "Running",
+   "tradingEnabled": true,
+   "openOrders": 1,
+   "pnl": 126.4,
+   "errors": 0
+  },
+  {
+   "label": "Hedge Bybit-OKX",
+   "type": "Hedge",
+   "status": "Running",
+   "tradingEnabled": true,
+   "openOrders": 2,
+   "pnl": 88.1,
+   "errors": 1
+  },
+  {
+   "label": "Latency SOL Bitget",
+   "type": "OneLeg",
+   "status": "Stopped",
+   "tradingEnabled": false,
+   "openOrders": 0,
+   "pnl": -31.7,
+   "errors": 6
+  }
+ ],
+ "mappings": [
+  {
+   "strategy": "Latency BTC/ETH Bybit",
+   "row": "0",
+   "symbolA": "BTCUSDT perp (Binance)",
+   "symbolB": "BTCUSDT perp (Bybit)",
+   "exists": true,
+   "units": "coins / coins",
+   "ratio": "n/a",
+   "verdict": "VALID",
+   "mismatch": "none",
+   "correction": "none"
+  },
+  {
+   "strategy": "Latency BTC/ETH Bybit",
+   "row": "1",
+   "symbolA": "ETHUSDT perp (Binance)",
+   "symbolB": "ETHUSDT perp (Bybit)",
+   "exists": true,
+   "units": "coins / coins",
+   "ratio": "n/a",
+   "verdict": "VALID",
+   "mismatch": "none",
+   "correction": "none"
+  },
+  {
+   "strategy": "Hedge Bybit-OKX",
+   "row": "BTC",
+   "symbolA": "BTCUSDT perp (Bybit)",
+   "symbolB": "BTC-USDT-SWAP (OKX)",
+   "exists": true,
+   "units": "coins / contracts (0.01 BTC)",
+   "ratio": "1.00",
+   "verdict": "VALID",
+   "mismatch": "none",
+   "correction": "none"
+  },
+  {
+   "strategy": "Hedge Bybit-OKX",
+   "row": "ETH",
+   "symbolA": "ETHUSDT perp (Bybit)",
+   "symbolB": "ETH-USDT-SWAP (OKX)",
+   "exists": true,
+   "units": "coins / contracts (0.1 ETH)",
+   "ratio": "0.10",
+   "verdict": "WARNING",
+   "mismatch": "Lots1 = 1 ETH, Lots2 = 1 contract = 0.1 ETH. Leg 2 covers 10% of leg 1.",
+   "correction": "Set Lots2 to 10 for the same exposure."
+  },
+  {
+   "strategy": "Latency SOL Bitget",
+   "row": "0",
+   "symbolA": "SOLUSDT perp (Binance)",
+   "symbolB": "SOLUSD (Bitget)",
+   "exists": null,
+   "units": null,
+   "ratio": "n/a",
+   "verdict": "UNKNOWN",
+   "mismatch": "USDT against USD without a conversion; contract type on the slow side not confirmed.",
+   "correction": "Confirm the contract; use SOLUSDT on both sides or add the conversion."
+  }
+ ],
+ "scanner": [
+  {
+   "rank": 1,
+   "exchange": "Bybit",
+   "symbol": "BTCUSDT",
+   "type": "perpetual",
+   "dataTime": "2026-12-03T08:55:00Z",
+   "spreadBpsP50": 0.1,
+   "spreadBpsP90": 0.3,
+   "depth10Usd": 6200000,
+   "depth50Usd": 31000000,
+   "impactBps": 0.2,
+   "maxSize": 1.5,
+   "atrPctM1": 0.06,
+   "volume24hUsd": 9800000000,
+   "score": 92,
+   "why": "Deep book, stable spread"
+  },
+  {
+   "rank": 2,
+   "exchange": "Bybit",
+   "symbol": "ETHUSDT",
+   "type": "perpetual",
+   "dataTime": "2026-12-03T08:55:00Z",
+   "spreadBpsP50": 0.3,
+   "spreadBpsP90": 0.6,
+   "depth10Usd": 3900000,
+   "depth50Usd": 18000000,
+   "impactBps": 0.4,
+   "maxSize": 30,
+   "atrPctM1": 0.08,
+   "volume24hUsd": 5100000000,
+   "score": 88,
+   "why": "Deep book, more movement than BTC"
+  },
+  {
+   "rank": 3,
+   "exchange": "OKX",
+   "symbol": "SOL-USDT-SWAP",
+   "type": "perpetual",
+   "dataTime": "2026-12-03T08:55:00Z",
+   "spreadBpsP50": 0.8,
+   "spreadBpsP90": 1.9,
+   "depth10Usd": 820000,
+   "depth50Usd": 4100000,
+   "impactBps": 1.1,
+   "maxSize": 400,
+   "atrPctM1": 0.12,
+   "volume24hUsd": 1300000000,
+   "score": 74,
+   "why": "Good movement, spread widens at p90"
+  },
+  {
+   "rank": 4,
+   "exchange": "Bitget",
+   "symbol": "DOGEUSDT",
+   "type": "perpetual",
+   "dataTime": "2026-12-03T08:55:00Z",
+   "spreadBpsP50": 1.4,
+   "spreadBpsP90": 4.8,
+   "depth10Usd": 190000,
+   "depth50Usd": 950000,
+   "impactBps": 3.6,
+   "maxSize": 60000,
+   "atrPctM1": 0.15,
+   "volume24hUsd": 410000000,
+   "score": 51,
+   "why": "Thin at 10 bps, unstable spread"
+  },
+  {
+   "rank": 5,
+   "exchange": "Bitget",
+   "symbol": "XRPUSDT",
+   "type": "perpetual",
+   "dataTime": null,
+   "spreadBpsP50": null,
+   "spreadBpsP90": null,
+   "depth10Usd": null,
+   "depth50Usd": null,
+   "impactBps": null,
+   "maxSize": null,
+   "atrPctM1": null,
+   "volume24hUsd": null,
+   "score": null,
+   "why": "Depth not obtained: not ranked"
+  }
+ ],
+ "latency": {
+  "strategies": [
+   {
+    "label": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "signals": 412,
+    "trades": 173,
+    "captureRatio": 0.46,
+    "edgeBps": 3.1,
+    "costBps": 2.2,
+    "netPerTrade": 0.73,
+    "execMsP95": 96,
+    "finding": "Less than half of each gap is captured; execution delay takes most of the rest."
+   },
+   {
+    "label": "Latency SOL Bitget",
+    "session": "BITGET-PERP",
+    "signals": 268,
+    "trades": 97,
+    "captureRatio": 0.21,
+    "edgeBps": 2.4,
+    "costBps": 3.5,
+    "netPerTrade": -0.33,
+    "execMsP95": 342,
+    "finding": "Costs exceed the edge: slow REST execution and a wide spread. Stopped by the user."
+   }
+  ],
+  "settings": [
+   {
+    "strategy": "Latency BTC/ETH Bybit",
+    "instrument": "BTCUSDT",
+    "name": "DiffToOpen",
+    "value": 6,
+    "note": "Round-trip cost measured at 4.4 points"
+   },
+   {
+    "strategy": "Latency BTC/ETH Bybit",
+    "instrument": "BTCUSDT",
+    "name": "MinOrdLifetime",
+    "value": 0,
+    "note": "0 = closes are never blocked"
+   },
+   {
+    "strategy": "Latency BTC/ETH Bybit",
+    "instrument": "BTCUSDT",
+    "name": "MaxOrdersTotal",
+    "value": 5,
+    "note": "NO EFFECT in this build"
+   },
+   {
+    "strategy": "Latency SOL Bitget",
+    "instrument": "SOLUSD",
+    "name": "randomClose",
+    "value": true,
+    "note": "Turns off hidden stop-loss and trailing management"
+   }
+  ]
+ },
+ "hedge": {
+  "pairs": [
+   {
+    "strategy": "Hedge Bybit-OKX",
+    "pair": "BTC",
+    "session1": "BYBIT-PERP",
+    "session2": "OKX-SWAP",
+    "ratioVerdict": "VALID",
+    "deals": 64,
+    "unhedgedMsP50": 61,
+    "unhedgedMsP95": 188,
+    "hanged": 0,
+    "net": 71.9,
+    "residualCoins": 0,
+    "residualStatus": "Good"
+   },
+   {
+    "strategy": "Hedge Bybit-OKX",
+    "pair": "ETH",
+    "session1": "BYBIT-PERP",
+    "session2": "OKX-SWAP",
+    "ratioVerdict": "WARNING",
+    "deals": 22,
+    "unhedgedMsP50": 74,
+    "unhedgedMsP95": 912,
+    "hanged": 1,
+    "net": 16.2,
+    "residualCoins": 0.9,
+    "residualStatus": "Critical"
+   }
+  ]
+ },
+ "execution": [
+  {
+   "session": "BYBIT-PERP",
+   "strategy": "Latency BTC/ETH Bybit",
+   "symbol": "BTCUSDT",
+   "orderType": "MARKET",
+   "n": 214,
+   "execMsP50": 36,
+   "execMsP95": 91,
+   "execMsP99": 160,
+   "execMsMax": 402,
+   "adverseSlipMean": 0.4,
+   "adverseSlipWorst": 3.1,
+   "fillRatio": 1.0,
+   "partialRatio": 0.0,
+   "rejectRatio": 0.01,
+   "netCostBps": 1.9
+  },
+  {
+   "session": "BYBIT-PERP",
+   "strategy": "Hedge Bybit-OKX",
+   "symbol": "ETHUSDT",
+   "orderType": "MARKET",
+   "n": 44,
+   "execMsP50": 41,
+   "execMsP95": 104,
+   "execMsP99": 188,
+   "execMsMax": 377,
+   "adverseSlipMean": 0.6,
+   "adverseSlipWorst": 4.0,
+   "fillRatio": 1.0,
+   "partialRatio": 0.0,
+   "rejectRatio": 0.0,
+   "netCostBps": 2.3
+  },
+  {
+   "session": "OKX-SWAP",
+   "strategy": "Hedge Bybit-OKX",
+   "symbol": "BTC-USDT-SWAP",
+   "orderType": "MARKET",
+   "n": 128,
+   "execMsP50": 52,
+   "execMsP95": 141,
+   "execMsP99": 260,
+   "execMsMax": 731,
+   "adverseSlipMean": 0.7,
+   "adverseSlipWorst": 5.2,
+   "fillRatio": 0.99,
+   "partialRatio": 0.02,
+   "rejectRatio": 0.01,
+   "netCostBps": 2.6
+  },
+  {
+   "session": "BITGET-PERP",
+   "strategy": "Latency SOL Bitget",
+   "symbol": "SOLUSD",
+   "orderType": "MARKET",
+   "n": 194,
+   "execMsP50": 118,
+   "execMsP95": 342,
+   "execMsP99": 690,
+   "execMsMax": 1840,
+   "adverseSlipMean": 1.8,
+   "adverseSlipWorst": 11.4,
+   "fillRatio": 0.95,
+   "partialRatio": 0.06,
+   "rejectRatio": 0.05,
+   "netCostBps": 4.9
+  }
+ ],
+ "optimizer": {
+  "proposals": [
+   {
+    "id": "R1",
+    "strategy": "Hedge Bybit-OKX",
+    "parameter": "Lots2 (pair ETH)",
+    "current": 1,
+    "proposed": 10,
+    "reason": "OKX swaps take contracts of 0.1 ETH; leg 2 covers 10% of leg 1",
+    "expectedImpact": "Hedge ratio 0.10 -> 1.00",
+    "risk": "Larger order on leg 2; check margin first",
+    "confidence": "high",
+    "status": "proposed",
+    "approvalRequired": true
+   },
+   {
+    "id": "R2",
+    "strategy": "Latency BTC/ETH Bybit",
+    "parameter": "DiffToOpen (BTCUSDT)",
+    "current": 6,
+    "proposed": 7,
+    "reason": "Trades opened at 6 points net 0.1 after costs",
+    "expectedImpact": "Fewer trades, higher net per trade",
+    "risk": "Lower trade count",
+    "confidence": "medium",
+    "status": "proposed",
+    "approvalRequired": true
+   },
+   {
+    "id": "R0",
+    "strategy": "Latency BTC/ETH Bybit",
+    "parameter": "MaxSpreadSlow (ETHUSDT)",
+    "current": 0,
+    "proposed": 4,
+    "reason": "No spread limit was set",
+    "expectedImpact": "No entries on a wide spread",
+    "risk": "None measured",
+    "confidence": "high",
+    "status": "kept",
+    "approvalRequired": false
+   }
+  ],
+  "experiments": [
+   {
+    "id": "R0",
+    "strategy": "Latency BTC/ETH Bybit",
+    "change": "MaxSpreadSlow 0 -> 4",
+    "before": "worst adverse slippage 7.9",
+    "after": "worst adverse slippage 3.1",
+    "sample": "118 trades before, 173 after",
+    "verdict": "keep"
+   }
+  ]
+ },
+ "risk": {
+  "exposures": [
+   {
+    "session": "BYBIT-PERP",
+    "coin": "BTC",
+    "netCoins": 0.05,
+    "netUsd": 4600,
+    "grossUsd": 4600
+   },
+   {
+    "session": "OKX-SWAP",
+    "coin": "BTC",
+    "netCoins": -0.05,
+    "netUsd": -4600,
+    "grossUsd": 4600
+   },
+   {
+    "session": "BYBIT-PERP",
+    "coin": "ETH",
+    "netCoins": 1.0,
+    "netUsd": 3400,
+    "grossUsd": 3400
+   },
+   {
+    "session": "OKX-SWAP",
+    "coin": "ETH",
+    "netCoins": -0.1,
+    "netUsd": -340,
+    "grossUsd": 340
+   }
+  ],
+  "drawdown": {
+   "current": 22.5,
+   "max": 96.0,
+   "currency": "USDT"
+  },
+  "margin": null,
+  "flags": [
+   {
+    "level": "CRITICAL",
+    "flag": "Unmatched hedge leg",
+    "where": "Hedge Bybit-OKX / ETH",
+    "evidence": "Long 1.0 ETH on Bybit against short 0.1 ETH on OKX",
+    "exposureUsd": 3060,
+    "action": "Close or complete the leg by hand, then fix Lots2 (R1)",
+    "who": "user"
+   },
+   {
+    "level": "WARNING",
+    "flag": "Quotes polled over REST",
+    "where": "BITGET-PERP",
+    "evidence": "Quote age p95 1.2 s; 4 reconnects a day",
+    "exposureUsd": null,
+    "action": "Switch the session to WebSocket in SharpTrader",
+    "who": "user"
+   },
+   {
+    "level": "WARNING",
+    "flag": "Fee tier not confirmed",
+    "where": "all sessions",
+    "evidence": "Net results use an estimated taker fee",
+    "exposureUsd": null,
+    "action": "Give the agent your fee tier per exchange",
+    "who": "user"
+   },
+   {
+    "level": "INFO",
+    "flag": "Margin and liquidation price not available",
+    "where": "all sessions",
+    "evidence": "Not exposed over MCP",
+    "exposureUsd": null,
+    "action": "Check them on the exchange",
+    "who": "user"
+   }
+  ]
+ },
+ "performance": {
+  "currency": "USDT",
+  "daily": [
+   {
+    "date": "2026-11-27",
+    "strategy": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "trades": 22,
+    "net": 15.2,
+    "estFees": 4.8,
+    "estFunding": 0.0,
+    "netAfterEstimates": 10.4
+   },
+   {
+    "date": "2026-11-28",
+    "strategy": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "trades": 19,
+    "net": -6.1,
+    "estFees": 4.1,
+    "estFunding": 0.0,
+    "netAfterEstimates": -10.2
+   },
+   {
+    "date": "2026-11-29",
+    "strategy": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "trades": 27,
+    "net": 24.9,
+    "estFees": 5.9,
+    "estFunding": 0.0,
+    "netAfterEstimates": 19.0
+   },
+   {
+    "date": "2026-11-30",
+    "strategy": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "trades": 24,
+    "net": 18.3,
+    "estFees": 5.2,
+    "estFunding": 0.0,
+    "netAfterEstimates": 13.1
+   },
+   {
+    "date": "2026-12-01",
+    "strategy": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "trades": 31,
+    "net": 29.6,
+    "estFees": 6.7,
+    "estFunding": 0.0,
+    "netAfterEstimates": 22.9
+   },
+   {
+    "date": "2026-12-02",
+    "strategy": "Latency BTC/ETH Bybit",
+    "session": "BYBIT-PERP",
+    "trades": 26,
+    "net": 21.4,
+    "estFees": 5.6,
+    "estFunding": 0.0,
+    "netAfterEstimates": 15.8
+   },
+   {
+    "date": "2026-11-27",
+    "strategy": "Hedge Bybit-OKX",
+    "session": "BYBIT-PERP",
+    "trades": 12,
+    "net": 13.5,
+    "estFees": 7.4,
+    "estFunding": 1.1,
+    "netAfterEstimates": 5.0
+   },
+   {
+    "date": "2026-11-28",
+    "strategy": "Hedge Bybit-OKX",
+    "session": "BYBIT-PERP",
+    "trades": 9,
+    "net": 9.8,
+    "estFees": 5.6,
+    "estFunding": 0.9,
+    "netAfterEstimates": 3.3
+   },
+   {
+    "date": "2026-11-29",
+    "strategy": "Hedge Bybit-OKX",
+    "session": "BYBIT-PERP",
+    "trades": 15,
+    "net": 19.7,
+    "estFees": 9.3,
+    "estFunding": 1.4,
+    "netAfterEstimates": 9.0
+   },
+   {
+    "date": "2026-11-30",
+    "strategy": "Hedge Bybit-OKX",
+    "session": "BYBIT-PERP",
+    "trades": 14,
+    "net": 17.2,
+    "estFees": 8.7,
+    "estFunding": 1.2,
+    "netAfterEstimates": 7.3
+   },
+   {
+    "date": "2026-12-01",
+    "strategy": "Hedge Bybit-OKX",
+    "session": "BYBIT-PERP",
+    "trades": 18,
+    "net": 11.4,
+    "estFees": 11.1,
+    "estFunding": 1.6,
+    "netAfterEstimates": -1.3
+   },
+   {
+    "date": "2026-12-02",
+    "strategy": "Hedge Bybit-OKX",
+    "session": "BYBIT-PERP",
+    "trades": 18,
+    "net": 16.5,
+    "estFees": 11.2,
+    "estFunding": 1.5,
+    "netAfterEstimates": 3.8
+   },
+   {
+    "date": "2026-11-30",
+    "strategy": "Latency SOL Bitget",
+    "session": "BITGET-PERP",
+    "trades": 41,
+    "net": -12.9,
+    "estFees": 9.8,
+    "estFunding": 0.0,
+    "netAfterEstimates": -22.7
+   },
+   {
+    "date": "2026-12-01",
+    "strategy": "Latency SOL Bitget",
+    "session": "BITGET-PERP",
+    "trades": 56,
+    "net": -18.8,
+    "estFees": 13.4,
+    "estFunding": 0.0,
+    "netAfterEstimates": -32.2
+   }
+  ],
+  "weekly": [
+   {
+    "period": "2026-W48",
+    "strategy": "Latency BTC/ETH Bybit",
+    "trades": 149,
+    "net": 103.3,
+    "profitFactor": 1.6,
+    "maxDrawdown": 31.0,
+    "vsPrevious": "first week measured"
+   },
+   {
+    "period": "2026-W48",
+    "strategy": "Hedge Bybit-OKX",
+    "trades": 86,
+    "net": 88.1,
+    "profitFactor": 1.9,
+    "maxDrawdown": 18.4,
+    "vsPrevious": "first week measured"
+   },
+   {
+    "period": "2026-W48",
+    "strategy": "Latency SOL Bitget",
+    "trades": 97,
+    "net": -31.7,
+    "profitFactor": 0.7,
+    "maxDrawdown": 44.2,
+    "vsPrevious": "first week measured"
+   }
+  ],
+  "monthly": []
+ },
+ "alerts": [
+  {
+   "time": "2026-12-03T08:41:00Z",
+   "level": "CRITICAL",
+   "message": "Unmatched hedge leg: 0.9 ETH not covered",
+   "where": "Hedge Bybit-OKX / ETH",
+   "evidence": "Lots1 1 ETH, Lots2 1 contract (0.1 ETH)",
+   "status": "open"
+  },
+  {
+   "time": "2026-12-03T07:12:00Z",
+   "level": "WARNING",
+   "message": "4 reconnects in 24 hours",
+   "where": "BITGET-PERP",
+   "evidence": "get_session_log",
+   "status": "open"
+  },
+  {
+   "time": "2026-12-02T22:05:00Z",
+   "level": "WARNING",
+   "message": "Execution p95 up 61% against the baseline",
+   "where": "BITGET-PERP",
+   "evidence": "342 ms against 212 ms",
+   "status": "open"
+  },
+  {
+   "time": "2026-12-02T14:30:00Z",
+   "level": "INFO",
+   "message": "Strategy stopped by the user",
+   "where": "Latency SOL Bitget",
+   "evidence": "get_strategy_log",
+   "status": "resolved"
+  }
+ ],
+ "monitoring": [
+  {
+   "task": "Daily review",
+   "frequency": "daily 00:10 UTC",
+   "runner": "cloud schedule",
+   "lastRun": "2026-12-03T00:10:00Z",
+   "nextRun": "2026-12-04T00:10:00Z",
+   "status": "OK"
+  },
+  {
+   "task": "Weekly optimisation",
+   "frequency": "Monday 06:00 UTC",
+   "runner": "cloud schedule",
+   "lastRun": "2026-11-30T06:00:00Z",
+   "nextRun": "2026-12-07T06:00:00Z",
+   "status": "OK"
+  },
+  {
+   "task": "Connectivity and risk check",
+   "frequency": "hourly",
+   "runner": "cloud schedule",
+   "lastRun": "2026-12-03T08:00:00Z",
+   "nextRun": "2026-12-03T09:00:00Z",
+   "status": "WARNING"
+  },
+  {
+   "task": "1-minute hedge check",
+   "frequency": "every minute",
+   "runner": "not set up",
+   "lastRun": null,
+   "nextRun": null,
+   "status": "UNKNOWN"
+  }
+ ]
+}
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var S = {};
+  try { S = JSON.parse(document.getElementById("snapshot").textContent) || {}; } catch (e) { S = { meta: { note: "The snapshot could not be read: " + e.message } }; }
+  var M = S.meta || {};
+
+  // ---------- helpers ----------
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    if (attrs) for (var k in attrs) { if (k === "text") n.textContent = attrs[k]; else if (k === "html") n.innerHTML = attrs[k]; else n.setAttribute(k, attrs[k]); }
+    (kids || []).forEach(function (c) { if (c != null) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function isNum(v) { return typeof v === "number" && isFinite(v); }
+  function unk(v) { return v === null || v === undefined || v === "" || (typeof v === "number" && !isFinite(v)); }
+  function fmt(v, d) {
+    if (unk(v)) return null;
+    if (isNum(v)) return v.toLocaleString("en-US", { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: 0 });
+    if (typeof v === "boolean") return v ? "yes" : "no";
+    return String(v);
+  }
+  function cellText(v, d) { var t = fmt(v, d); return t == null ? el("span", { "class": "unk", text: v === "N/A" ? "N/A" : "UNKNOWN" }) : t; }
+  var LEVEL = { good: ["good", "✓"], pass: ["good", "✓"], valid: ["good", "✓"], ready: ["good", "✓"], ok: ["good", "✓"], connected: ["good", "✓"],
+                info: ["unk", "i"], warning: ["warn", "!"], "ready with warnings": ["warn", "!"], warn: ["warn", "!"], serious: ["serious", "!"],
+                critical: ["crit", "×"], invalid: ["crit", "×"], fail: ["crit", "×"], "not ready": ["crit", "×"], disconnected: ["crit", "×"], broken: ["crit", "×"] };
+  function chip(v) {
+    if (unk(v)) return el("span", { "class": "unk", text: "UNKNOWN" });
+    var key = String(v).toLowerCase(), l = LEVEL[key] || (key.indexOf("unknown") === 0 ? ["unk", "?"] : null);
+    if (!l) return String(v);
+    return el("span", { "class": "chip " + l[0] }, [el("i", { "aria-hidden": "true", text: l[1] }), String(v)]);
+  }
+  function ageText(iso) {
+    if (unk(iso)) return null;
+    var t = Date.parse(iso); if (!isFinite(t)) return null;
+    var m = Math.round((Date.now() - t) / 60000);
+    return m < 1 ? "just now" : m < 120 ? m + " min ago" : Math.round(m / 60) + " h ago";
+  }
+
+  // ---------- filters ----------
+  var F = { exchange: "", account: "", strategy: "", instrument: "" };
+  var FIELDS = { exchange: ["exchange"], account: ["session", "account", "session1", "session2"], strategy: ["strategy", "label"], instrument: ["symbol", "instrument", "symbolA", "symbolB"] };
+  function pass(row) {
+    for (var f in F) {
+      if (!F[f]) continue;
+      var keys = FIELDS[f], has = false, hit = false;
+      keys.forEach(function (k) { if (row && row[k] != null) { has = true; if (String(row[k]) === F[f]) hit = true; } });
+      if (has && !hit) return false;
+    }
+    return true;
+  }
+  function collect(field) {
+    var seen = {};
+    (function walk(o) {
+      if (Array.isArray(o)) o.forEach(walk);
+      else if (o && typeof o === "object") for (var k in o) { if (FIELDS[field].indexOf(k) >= 0 && typeof o[k] === "string" && o[k]) seen[o[k]] = 1; else walk(o[k]); }
+    })(S);
+    return Object.keys(seen).sort();
+  }
+
+  // ---------- tables ----------
+  function table(rows, cols, emptyText) {
+    rows = (rows || []).filter(pass);
+    if (!rows.length) return el("div", { "class": "tw" }, [el("div", { "class": "empty", text: emptyText || "No data in this snapshot (UNKNOWN)." })]);
+    var numeric = function (k) { return rows.some(function (r) { return isNum(r[k]); }) && rows.every(function (r) { return isNum(r[k]) || unk(r[k]); }); };
+    var num = cols.map(function (c) { return !c[2] && numeric(c[0]); });
+    var thead = el("tr", null, cols.map(function (c, i) { return el("th", num[i] ? { scope: "col", "class": "n", text: c[1] } : { scope: "col", text: c[1] }); }));
+    var body = rows.map(function (r) {
+      return el("tr", null, cols.map(function (c, i) {
+        var v = r[c[0]], kind = c[2], td;
+        if (kind === "chip") td = el("td", null, [chip(v)]);
+        else if (kind === "approve") td = el("td", null, [v === false ? "no" : el("span", { "class": "approve", text: "⚠ Approval required" })]);
+        else if (kind === "age") td = el("td", { "class": "n" }, [cellText(unk(v) ? v : (fmt(v) + (ageText(v) ? " (" + ageText(v) + ")" : "")))]);
+        else td = el("td", num[i] ? { "class": "n" } : null, [cellText(v, c[3])]);
+        return td;
+      }));
+    });
+    return el("div", { "class": "tw" }, [el("table", null, [el("thead", null, [thead]), el("tbody", null, body)])]);
+  }
+
+  // ---------- charts (inline SVG; hover tooltip on every mark) ----------
+  function chartBox(title, legend) {
+    var box = el("div", { "class": "chart" }), tip = el("div", { "class": "tip", role: "status" });
+    box.appendChild(el("div", { "class": "ttl", text: title }));
+    if (legend && legend.length > 1) box.appendChild(el("div", { "class": "legend" }, legend.map(function (l) { var s = el("span", { text: l[0] }); s.style.setProperty("--c", l[1]); return s; })));
+    box.appendChild(tip);
+    return { box: box, tip: tip };
+  }
+  function showTip(c, evt, text) {
+    var r = c.box.getBoundingClientRect();
+    c.tip.textContent = text; c.tip.style.display = "block";
+    var x = evt.clientX - r.left + 12, y = evt.clientY - r.top - 28;
+    if (x + c.tip.offsetWidth > r.width) x = evt.clientX - r.left - c.tip.offsetWidth - 12;
+    c.tip.style.left = Math.max(0, x) + "px"; c.tip.style.top = Math.max(0, y) + "px";
+  }
+  var NS = "http://www.w3.org/2000/svg";
+  function sv(tag, a) { var n = document.createElementNS(NS, tag); for (var k in a) n.setAttribute(k, a[k]); return n; }
+  function niceStep(v) { if (!(v > 0)) return 1; var p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
+  // axis from 0 (always included) to the data, in about four even steps
+  function scale(values) {
+    var lo = Math.min(0, Math.min.apply(null, values)), hi = Math.max(0, Math.max.apply(null, values));
+    if (lo === hi) hi = 1;
+    var step = niceStep((hi - lo) / 4), bot = Math.floor(lo / step) * step, top = Math.ceil(hi / step) * step, ticks = [];
+    for (var t = bot; t <= top + step / 2; t += step) ticks.push(Math.round(t / step) * step);
+    return { bot: bot, top: top, ticks: ticks };
+  }
+  function axis(svg, sc, y, L, W, R) {
+    sc.ticks.forEach(function (gv) {
+      svg.appendChild(sv("line", { x1: L, x2: W - R, y1: y(gv), y2: y(gv), "class": gv === 0 ? "bl" : "gl" }));
+      var tx = sv("text", { x: L - 6, y: y(gv) + 4, "text-anchor": "end" }); tx.textContent = fmt(gv, 2); svg.appendChild(tx);
+    });
+  }
+
+  // grouped bars: items [{label, values:[...]}], series [[name, cssVar]]
+  function barChart(title, items, series, unit) {
+    var c = chartBox(title, series.map(function (s) { return [s[0], "var(" + s[1] + ")"]; }));
+    items = items.filter(function (i) { return i.values.some(isNum); });
+    if (!items.length) { c.box.appendChild(el("div", { "class": "empty", text: "No measured values (UNKNOWN)." })); return c.box; }
+    var all = []; items.forEach(function (i) { i.values.forEach(function (v) { if (isNum(v)) all.push(v); }); });
+    var sc = scale(all), top = sc.top, bot = sc.bot;
+    var W = 640, H = 240, L = 56, R = 8, T = 10, B = 44, pw = W - L - R, ph = H - T - B;
+    var y = function (v) { return T + (top - v) / (top - bot) * ph; };
+    var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": title });
+    axis(svg, sc, y, L, W, R);
+    var band = pw / items.length, ns = series.length, gap = 2, bw = Math.max(3, Math.min(28, (band * 0.7 - gap * (ns - 1)) / ns));
+    items.forEach(function (it, i) {
+      var x0 = L + band * i + (band - (bw * ns + gap * (ns - 1))) / 2;
+      it.values.forEach(function (v, s) {
+        if (!isNum(v)) return;
+        var x = x0 + s * (bw + gap), y0 = y(0), y1 = y(v), h = Math.abs(y1 - y0), up = v >= 0;
+        var color = it.colors ? it.colors[s] : "var(" + series[s][1] + ")";
+        var r = Math.min(4, bw / 2, h);
+        var d = up ? "M" + x + "," + y0 + "V" + (y1 + r) + "Q" + x + "," + y1 + " " + (x + r) + "," + y1 + "H" + (x + bw - r) + "Q" + (x + bw) + "," + y1 + " " + (x + bw) + "," + (y1 + r) + "V" + y0 + "Z"
+                   : "M" + x + "," + y0 + "V" + (y1 - r) + "Q" + x + "," + y1 + " " + (x + r) + "," + y1 + "H" + (x + bw - r) + "Q" + (x + bw) + "," + y1 + " " + (x + bw) + "," + (y1 - r) + "V" + y0 + "Z";
+        svg.appendChild(sv("path", { d: d, fill: color }));
+        var hit = sv("rect", { x: x - 2, y: T, width: bw + 4, height: ph, fill: "transparent" });
+        var text = it.label + " - " + series[s][0] + ": " + fmt(v) + (unit ? " " + unit : "");
+        hit.addEventListener("mousemove", function (e) { showTip(c, e, text); });
+        hit.addEventListener("mouseleave", function () { c.tip.style.display = "none"; });
+        svg.appendChild(hit);
+      });
+      var lb = sv("text", { x: L + band * i + band / 2, y: H - B + 16, "text-anchor": "middle" });
+      lb.textContent = it.label.length > 14 ? it.label.slice(0, 13) + "…" : it.label; svg.appendChild(lb);
+    });
+    c.box.appendChild(svg);
+    return c.box;
+  }
+
+  // one line over time: points [{t, v}]
+  function lineChart(title, points, unit) {
+    var c = chartBox(title);
+    points = points.filter(function (p) { return isNum(p.v) && !unk(p.t); });
+    if (points.length < 2) { c.box.appendChild(el("div", { "class": "empty", text: "Fewer than two measured points (UNKNOWN)." })); return c.box; }
+    var sc = scale(points.map(function (p) { return p.v; })), top = sc.top, bot = sc.bot;
+    var W = 640, H = 240, L = 56, R = 12, T = 10, B = 30, pw = W - L - R, ph = H - T - B;
+    var x = function (i) { return L + (points.length === 1 ? pw / 2 : i / (points.length - 1) * pw); };
+    var y = function (v) { return T + (top - v) / (top - bot) * ph; };
+    var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": title });
+    axis(svg, sc, y, L, W, R);
+    svg.appendChild(sv("path", { d: points.map(function (p, i) { return (i ? "L" : "M") + x(i) + "," + y(p.v); }).join(""), fill: "none", stroke: "var(--s1)", "stroke-width": 2, "stroke-linejoin": "round" }));
+    [0, points.length - 1].forEach(function (i) { var t = sv("text", { x: x(i), y: H - 10, "text-anchor": i ? "end" : "start" }); t.textContent = points[i].t; svg.appendChild(t); });
+    var cross = sv("line", { y1: T, y2: T + ph, "class": "bl", visibility: "hidden" }), dot = sv("circle", { r: 4, fill: "var(--s1)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" });
+    svg.appendChild(cross); svg.appendChild(dot);
+    var hit = sv("rect", { x: L, y: T, width: pw, height: ph, fill: "transparent" });
+    hit.addEventListener("mousemove", function (e) {
+      var r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W, i = Math.round((px - L) / pw * (points.length - 1));
+      i = Math.max(0, Math.min(points.length - 1, i));
+      cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+      dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(points[i].v)); dot.setAttribute("visibility", "visible");
+      showTip(c, e, points[i].t + ": " + fmt(points[i].v) + (unit ? " " + unit : ""));
+    });
+    hit.addEventListener("mouseleave", function () { c.tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
+    svg.appendChild(hit);
+    c.box.appendChild(svg);
+    return c.box;
+  }
+
+  function cards(list) {
+    return el("div", { "class": "cards" }, list.map(function (c) {
+      var v = fmt(c[1], c[3]);
+      return el("div", { "class": "card" }, [el("div", { "class": "k", text: c[0] }),
+        el("div", { "class": "v" }, [v == null ? el("span", { "class": "unk", text: "UNKNOWN" }) : (c[4] === "chip" ? chip(c[1]) : v)]),
+        c[2] ? el("div", { "class": "s", text: c[2] }) : null]);
+    }));
+  }
+  function sum(rows, k) { var t = 0, any = false; (rows || []).filter(pass).forEach(function (r) { if (isNum(r[k])) { t += r[k]; any = true; } }); return any ? t : null; }
+
+  // ---------- the twelve tabs ----------
+  var O = S.overview || {}, R = S.risk || {}, P = S.performance || {}, H = S.hedge || {}, LA = S.latency || {}, OP = S.optimizer || {};
+  var TABS = [
+    ["Overview", function () {
+      var sess = (S.sessions || []).filter(pass), con = sess.filter(function (s) { return String(s.tradeStatus || s.quoteStatus).toUpperCase() === "CONNECTED"; }).length;
+      var strat = (S.strategies || []).filter(pass), run = strat.filter(function (s) { return s.status === "Running"; }).length;
+      var alerts = (S.alerts || []).filter(pass).filter(function (a) { return String(a.status || "open").toLowerCase() !== "resolved"; });
+      return [cards([["Overall status", O.status, O.statusReason, null, "chip"], ["Sessions connected", sess.length ? con + " / " + sess.length : null],
+                     ["Strategies running", strat.length ? run + " / " + strat.length : null], ["Net PnL today", O.netPnlToday, O.currency || null],
+                     ["Open alerts", (S.alerts ? alerts.length : null), alerts.filter(function (a) { return String(a.level).toLowerCase() === "critical"; }).length + " critical"]]),
+        el("h2", { text: "Strategies" }),
+        table(S.strategies, [["label", "Strategy"], ["type", "Type"], ["status", "Status"], ["tradingEnabled", "Trading"], ["openOrders", "Open"], ["pnl", "PnL (run)"], ["errors", "Errors"]]),
+        el("h2", { text: "Latest alerts" }),
+        table((S.alerts || []).slice(0, 8), [["time", "Time (UTC)"], ["level", "Level", "chip"], ["message", "Alert"], ["where", "Where"], ["status", "Status"]], "No alerts in this snapshot.")];
+    }],
+    ["Exchanges & APIs", function () {
+      var rows = (S.sessions || []).filter(pass);
+      return [table(rows, [["session", "Session"], ["exchange", "Exchange"], ["exchangeConfirmed", "Confirmed"], ["market", "Market"], ["quoteConnection", "Quotes"], ["tradeConnection", "Orders"],
+                           ["quoteStatus", "Quotes status", "chip"], ["tradeStatus", "Orders status", "chip"], ["ping", "Ping"], ["lastTick", "Last tick", "age"], ["execMsP50", "Exec ms p50"], ["execMsP95", "Exec ms p95"],
+                           ["reconnectsPerDay", "Reconnects/day"], ["rejections", "Rejections"], ["rateLimit", "Rate limit"], ["recommendation", "Recommendation"]]),
+        el("div", { "class": "grid2" }, [barChart("Execution time by session (ms)", rows.map(function (r) { return { label: r.session || "?", values: [r.execMsP50, r.execMsP95] }; }), [["p50", "--s1"], ["p95", "--s2"]], "ms")]),
+        el("p", { "class": "note", text: "Latency figures are measured on SharpTrader's clock (send to fill). Rate limits and account permissions are not exposed by SharpTrader: UNKNOWN unless the user provided them." })];
+    }],
+    ["Symbol Mapping", function () {
+      return [table(S.mappings, [["strategy", "Strategy"], ["row", "Row / pair"], ["symbolA", "Fast / leg 1"], ["symbolB", "Slow / leg 2"], ["exists", "Exists"], ["units", "Units / contract"], ["ratio", "Hedge ratio"],
+                                 ["verdict", "Verdict", "chip"], ["mismatch", "Mismatch"], ["correction", "Correction (needs approval)"]])];
+    }],
+    ["Market Scanner", function () {
+      return [table(S.scanner, [["rank", "#"], ["exchange", "Exchange"], ["symbol", "Symbol"], ["type", "Type"], ["dataTime", "Data time (UTC)"], ["spreadBpsP50", "Spread bps p50"], ["spreadBpsP90", "p90"],
+                                ["depth10Usd", "Depth 10 bps $"], ["depth50Usd", "Depth 50 bps $"], ["impactBps", "Impact bps"], ["maxSize", "Max size"], ["atrPctM1", "ATR% M1"], ["volume24hUsd", "24h vol $"], ["score", "Score"], ["why", "Why"]]),
+        el("p", { "class": "note", text: "Depth and volume come from the exchanges' public data when collected; SharpTrader does not expose order books." })];
+    }],
+    ["Latency Arbitrage", function () {
+      return [table(LA.strategies, [["label", "Strategy"], ["session", "Slow session"], ["signals", "Signals"], ["trades", "Trades"], ["captureRatio", "Capture ratio"], ["edgeBps", "Avg signal bps"], ["costBps", "Cost bps"],
+                                    ["netPerTrade", "Net / trade"], ["execMsP95", "Exec ms p95"], ["finding", "Finding"]]),
+        el("h2", { text: "Key settings" }),
+        table(LA.settings, [["strategy", "Strategy"], ["instrument", "Row"], ["name", "Setting"], ["value", "Value"], ["note", "Note"]])];
+    }],
+    ["Hedge Arbitrage", function () {
+      var rows = (H.pairs || []).filter(pass);
+      return [table(rows, [["strategy", "Strategy"], ["pair", "Pair"], ["session1", "Leg 1"], ["session2", "Leg 2"], ["ratioVerdict", "Ratio", "chip"], ["deals", "Deals"], ["unhedgedMsP50", "Unhedged ms p50"],
+                           ["unhedgedMsP95", "p95"], ["hanged", "Hanged"], ["net", "Net"], ["residualCoins", "Residual coins"], ["residualStatus", "Residual", "chip"]]),
+        el("div", { "class": "grid2" }, [barChart("Unhedged time p95 by pair (ms)", rows.map(function (r) { return { label: r.pair || "?", values: [r.unhedgedMsP95] }; }), [["p95", "--s1"]], "ms")])];
+    }],
+    ["Execution Quality", function () {
+      var rows = (S.execution || []).filter(pass);
+      return [el("div", { "class": "grid2" }, [barChart("Execution time (ms)", rows.map(function (r) { return { label: (r.session || "?") + " " + (r.symbol || ""), values: [r.execMsP50, r.execMsP95] }; }), [["p50", "--s1"], ["p95", "--s2"]], "ms"),
+                                               barChart("Mean adverse slippage (points)", rows.map(function (r) { return { label: (r.session || "?") + " " + (r.symbol || ""), values: [r.adverseSlipMean] }; }), [["mean", "--s1"]], "pt")]),
+        table(rows, [["session", "Session"], ["strategy", "Strategy"], ["symbol", "Symbol"], ["orderType", "Type"], ["n", "n"], ["execMsP50", "p50 ms"], ["execMsP95", "p95"], ["execMsP99", "p99"], ["execMsMax", "max"],
+                     ["adverseSlipMean", "Adv. slip mean"], ["adverseSlipWorst", "worst"], ["fillRatio", "Fill %"], ["partialRatio", "Partial %"], ["rejectRatio", "Reject %"], ["netCostBps", "Cost bps"]])];
+    }],
+    ["Settings Optimizer", function () {
+      return [table(OP.proposals, [["id", "Id"], ["strategy", "Strategy"], ["parameter", "Parameter"], ["current", "Current"], ["proposed", "Proposed"], ["reason", "Reason"], ["expectedImpact", "Expected impact"],
+                                   ["risk", "Risk"], ["confidence", "Confidence"], ["status", "Status"], ["approvalRequired", "Approval", "approve"]], "No proposals in this snapshot."),
+        el("h2", { text: "Experiments" }),
+        table(OP.experiments, [["id", "Id"], ["strategy", "Strategy"], ["change", "Change"], ["before", "Before"], ["after", "After"], ["sample", "Sample"], ["verdict", "Verdict"]], "No experiments recorded.")];
+    }],
+    ["Risk Guardian", function () {
+      var ex = (R.exposures || []).filter(pass), dd = R.drawdown || {};
+      return [cards([["Net exposure", sum(R.exposures, "netUsd"), "USD"], ["Gross exposure", sum(R.exposures, "grossUsd"), "USD"], ["Drawdown now", dd.current, dd.currency], ["Max drawdown", dd.max, dd.currency],
+                     ["Margin / liquidation", R.margin, R.margin == null ? "not exposed by SharpTrader" : null]]),
+        el("h2", { text: "Flags" }),
+        table(R.flags, [["level", "Level", "chip"], ["flag", "Flag"], ["where", "Where"], ["evidence", "Evidence"], ["exposureUsd", "At stake $"], ["action", "Suggested action"], ["who", "Who acts"]], "No risk flags in this snapshot."),
+        el("div", { "class": "grid2" }, [barChart("Net exposure by session and coin (USD)", ex.map(function (r) { return { label: (r.session || "?") + " " + (r.coin || ""), values: [r.netUsd], colors: [r.netUsd < 0 ? "var(--neg)" : "var(--pos)"] }; }), [["net USD", "--s1"]], "USD")]),
+        table(ex, [["session", "Session"], ["coin", "Coin"], ["netCoins", "Net coins"], ["netUsd", "Net USD"], ["grossUsd", "Gross USD"]])];
+    }],
+    ["Performance Reports", function () {
+      var daily = (P.daily || []).filter(pass), byDate = {};
+      daily.forEach(function (d) { if (isNum(d.net)) byDate[d.date] = (byDate[d.date] || 0) + d.net; });
+      var dates = Object.keys(byDate).sort(), cum = 0, pts = dates.map(function (d) { cum += byDate[d]; return { t: d, v: cum }; });
+      return [el("div", { "class": "grid2" }, [lineChart("Cumulative net (" + (P.currency || "account currency") + ")", pts, P.currency),
+                                               barChart("Daily net", dates.map(function (d) { return { label: d.slice(5), values: [byDate[d]], colors: [byDate[d] < 0 ? "var(--neg)" : "var(--pos)"] }; }), [["net", "--s1"]], P.currency)]),
+        el("h2", { text: "Daily" }), table(daily, [["date", "Date (UTC)"], ["strategy", "Strategy"], ["session", "Session"], ["trades", "Trades"], ["net", "Net (SharpTrader)"], ["estFees", "Est. fees"], ["estFunding", "Est. funding"], ["netAfterEstimates", "Net after est."]]),
+        el("h2", { text: "Weekly" }), table(P.weekly, [["period", "Week (UTC)"], ["strategy", "Strategy"], ["trades", "Trades"], ["net", "Net"], ["profitFactor", "PF"], ["maxDrawdown", "Max DD"], ["vsPrevious", "vs previous"]]),
+        el("h2", { text: "Monthly" }), table(P.monthly, [["period", "Month (UTC)"], ["strategy", "Strategy"], ["trades", "Trades"], ["net", "Net"], ["profitFactor", "PF"], ["maxDrawdown", "Max DD"], ["vsPrevious", "vs previous"]])];
+    }],
+    ["Alerts", function () {
+      return [table(S.alerts, [["time", "Time (UTC)"], ["level", "Level", "chip"], ["message", "Alert"], ["where", "Where"], ["evidence", "Evidence"], ["status", "Status"]], "No alerts in this snapshot.")];
+    }],
+    ["Monitoring & Automation", function () {
+      return [table(S.monitoring, [["task", "Task"], ["frequency", "Frequency"], ["runner", "Runs in"], ["lastRun", "Last run (UTC)"], ["nextRun", "Next run (UTC)"], ["status", "Status", "chip"]], "No monitoring tasks recorded."),
+        el("p", { "class": "note", text: "This page is a report of one snapshot. It does not monitor anything by itself; see the Monitoring & Automation plan for what runs when no one is watching." })];
+    }]
+  ];
+
+  // ---------- layout ----------
+  var meta = document.getElementById("meta"), age = ageText(M.generatedUtc);
+  meta.appendChild(el("span", null, ["Data time: ", el("b", { text: M.generatedUtc || "UNKNOWN" }), age ? " (" + age + ")" : "", " · SharpTrader ", el("b", { text: M.sharptraderVersion || "UNKNOWN" }),
+    " · Time zone ", el("b", { text: M.timeZone || "UNKNOWN" }), " · Sources: ", (M.sources && M.sources.length ? M.sources.join(", ") : "none recorded")]));
+  document.getElementById("banner").textContent = (M.note ? M.note + " " : "") + "Values marked UNKNOWN were not available in the snapshot. Proposed changes need your approval in SharpTrader before anything changes.";
+
+  var filters = document.getElementById("filters");
+  [["exchange", "Exchange"], ["account", "Account"], ["strategy", "Strategy"], ["instrument", "Instrument"]].forEach(function (f) {
+    var sel = el("select", { "aria-label": f[1] }, [el("option", { value: "", text: "All" })].concat(collect(f[0]).map(function (v) { return el("option", { value: v, text: v }); })));
+    sel.addEventListener("change", function () { F[f[0]] = sel.value; render(); });
+    filters.appendChild(el("label", null, [f[1], sel]));
+  });
+
+  var tabs = document.getElementById("tabs"), panels = document.getElementById("panels"), current = 0;
+  try { var saved = parseInt(localStorage.getItem("ccTab"), 10); if (saved >= 0 && saved < TABS.length) current = saved; } catch (e) { }
+  TABS.forEach(function (t, i) {
+    var b = el("button", { type: "button", role: "tab", id: "tab" + i, "aria-controls": "panel", text: t[0] });
+    b.addEventListener("click", function () { current = i; try { localStorage.setItem("ccTab", i); } catch (e) { } render(); });
+    tabs.appendChild(b);
+  });
+  function render() {
+    Array.prototype.forEach.call(tabs.children, function (b, i) { b.setAttribute("aria-selected", i === current ? "true" : "false"); });
+    panels.innerHTML = "";
+    var p = el("section", { "class": "panel on", id: "panel", role: "tabpanel", "aria-labelledby": "tab" + current });
+    try { TABS[current][1]().forEach(function (n) { p.appendChild(n); }); }
+    catch (e) { p.appendChild(el("div", { "class": "empty", text: "This tab could not be drawn from the snapshot: " + e.message })); }
+    panels.appendChild(p);
+  }
+  document.getElementById("theme").addEventListener("click", function () {
+    var root = document.documentElement, dark = root.getAttribute("data-theme") !== "light";
+    root.setAttribute("data-theme", dark ? "light" : "dark");
+    try { localStorage.setItem("ccTheme", dark ? "light" : "dark"); } catch (e) { }
+  });
+  try { var th = localStorage.getItem("ccTheme"); if (th === "light" || th === "dark") document.documentElement.setAttribute("data-theme", th); } catch (e) { }
+  render();
+})();
+</script>
+</body>
+</html>

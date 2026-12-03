@@ -1,0 +1,10 @@
+{
+  "name": "sharptrader-crypto-arbitrage",
+  "displayName": "SharpTrader crypto arbitrage",
+  "version": "1.0.0",
+  "description": "Ten skills that teach your AI agent to audit, measure and improve SharpTrader's crypto Latency and Hedge arbitrage through SharpTrader's MCP server: exchange connections, symbol mappings and hedge ratios, liquidity and volatility, execution quality, settings, risk, performance, a pre-trading audit and a Control Center dashboard. Read-only by default; every change needs your approval.",
+  "author": {
+    "name": "BJF Trading Group Inc.",
+    "url": "https://bjftradinggroup.com"
+  }
+}

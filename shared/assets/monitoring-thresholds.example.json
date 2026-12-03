@@ -1,0 +1,14 @@
+{
+  "about": "Thresholds for the crypto arbitrage alerts (references/risk-calculations.md, references/execution-metrics.md). The user sets the values; the agent or an independent monitor reads them. Times in seconds unless named otherwise; money in the report currency.",
+  "reportCurrency": "USDT",
+  "timeZoneForReports": "local",
+  "connectivity": { "maxSecondsDisconnectedWithPositions": 30, "maxReconnectsPerDay": 3 },
+  "staleData": { "maxSecondsSinceLastTick": 60 },
+  "hedge": { "maxResidualCoinsShareOfLeg": 0.0, "maxUnhedgedMsP95": 1000 },
+  "exposure": { "maxNetExposureUsd": null, "maxGrossExposureUsd": null, "maxShareOnOneExchange": 0.6 },
+  "drawdown": { "maxDailyLoss": null, "maxDrawdown": null },
+  "execution": { "p95ExecMsIncreaseWarn": 0.5, "adverseSlippageIncreaseWarn": 0.5, "fillRatioDropWarnPoints": 10, "maxRejectionRatio": 0.05 },
+  "spread": { "p90ToMedianWarn": 3 },
+  "positions": { "secondsPastLifetimeWarn": 60 },
+  "alerts": { "repeatAfterMinutes": 15, "sendResolved": true }
+}
